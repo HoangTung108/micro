@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BackHandler, StatusBar, View } from 'react-native';
+import { Animated, BackHandler, Easing, StatusBar, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GlassTabs, type Tab } from './src/navigation/GlassTabs';
 import { Overview } from './src/modules/overview/Overview';
@@ -9,6 +9,7 @@ import { Reports } from './src/modules/reports/Reports';
 import { StockScreen } from './src/modules/stock';
 import { FeatureScreen } from './src/modules/feature/FeatureScreen';
 import { useTheme } from './src/ui/theme';
+import { useReducedMotion } from './src/ui/useReducedMotion';
 
 import { useMonitor } from './src/modules/alerts/useMonitor';
 import { Alerts } from './src/modules/alerts/Alerts';
@@ -19,10 +20,27 @@ export default function App() {
   const monitor = useMonitor();
   const [tab, setTab] = useState<Tab>('home');
   const [detail, open] = useState<Feature>();
+  const reducedMotion = useReducedMotion();
+  const [opacity] = useState(() => new Animated.Value(1));
   function select(next: Tab) {
+    if (next !== tab && !reducedMotion) opacity.setValue(0.65);
     open(undefined);
     setTab(next);
   }
+  useEffect(() => {
+    if (reducedMotion) {
+      opacity.setValue(1);
+      return;
+    }
+    const animation = Animated.timing(opacity, {
+      toValue: 1,
+      duration: 190,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [tab, opacity, reducedMotion]);
   useEffect(() => onAlertTap(() => open('alerts')), []);
 
   useEffect(() => {
@@ -41,6 +59,7 @@ export default function App() {
         translucent
       />
       <View style={{ flex: 1, backgroundColor: color.background }}>
+        <Animated.View style={{ flex: 1, opacity }}>
         {detail === 'alerts' ? (
           <Alerts monitor={monitor} back={() => open(undefined)} />
         ) : detail === 'accounts' || detail === 'shopping' || detail === 'statistics' ? (
@@ -56,10 +75,13 @@ export default function App() {
           <Overview level={monitor.level} open={open} browse={() => select('catalog')} />
         ) : tab === 'catalog' ? (
           <Catalog open={open} />
+        ) : tab === 'alerts' ? (
+          <Alerts monitor={monitor} />
         ) : (
           <StockScreen id={tab === 'stock' ? 'inventory' : 'portions'} />
         )}
-        <GlassTabs current={tab} select={select} />
+        </Animated.View>
+        <GlassTabs current={tab} select={select} reducedMotion={reducedMotion} />
       </View>
     </SafeAreaProvider>
   );

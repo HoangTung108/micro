@@ -74,7 +74,7 @@ function Gauge({ id, item }: { id: Sensor; item: ReturnType<typeof reading> }) {
     </View>
   );
 }
-export function Alerts({ monitor, back }: { monitor: ReturnType<typeof useMonitor>; back: () => void }) {
+export function Alerts({ monitor, back }: { monitor: ReturnType<typeof useMonitor>; back?: () => void }) {
   const { ui, color } = useTheme();
   const { raw, now, status, refresh } = monitor;
   const [message, setMessage] = useState('');

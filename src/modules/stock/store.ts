@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useSyncExternalStore } from 'react';
 import type { Product } from '../intake/product';
-import { balances, preview, readHistory, type Direction, type Movement, type Balance } from './ledger';
+import { balances, preview, readHistory, stockKey, type Direction, type Movement, type Balance } from './ledger';
 
 const key = 'microkitchen.products.v1';
 type Snapshot = { status: 'loading' | 'ready' | 'error'; stock: Balance[]; history: Movement[] };
@@ -37,25 +37,36 @@ export function loadStock() {
   });
 }
 export function recordStock(row: Product, direction: Direction, count = '1', paid?: number) {
+  return recordStockBatch([row], direction, count, paid).then(([movement]) => movement);
+}
+
+export function recordStockBatch(rows: Product[], direction: Direction, count = '1', paid?: number) {
   return enqueue(async () => {
     if (snapshot.status !== 'ready') throw Error('Kho chưa sẵn sàng.');
-    const result = preview(snapshot.stock, row, direction, count);
-    if ('error' in result) throw Error(result.error);
-    if (paid !== undefined && (direction !== 'in' || !Number.isSafeInteger(paid) || paid < 0))
+    if (!rows.length) throw Error('Chưa có nguyên liệu.');
+    if (paid !== undefined && (rows.length !== 1 || direction !== 'in' || !Number.isSafeInteger(paid) || paid < 0))
       throw Error('Số tiền không hợp lệ.');
-    const movement = {
-      at: Date.now(),
-      paid,
-      ...result.product,
-      id: Date.now() + '-' + snapshot.history.length,
-      direction,
-      portions: result.portions,
-    };
-    const history = [movement, ...snapshot.history];
-    const stock = balances(history);
+    const at = Date.now();
+    const history = [...snapshot.history];
+    let stock = snapshot.stock;
+    const movements = rows.map((row, index) => {
+      const result = preview(stock, row, direction, count);
+      if ('error' in result) throw Error(`Mục ${index + 1}: ${result.error}`);
+      const movement = {
+        at,
+        paid,
+        ...result.product,
+        id: at + '-' + history.length,
+        direction,
+        portions: result.portions,
+      };
+      history.unshift(movement);
+      stock = balances(history);
+      return movement;
+    });
     await AsyncStorage.setItem(key, JSON.stringify(history));
     publish({ status: 'ready', history, stock });
-    return movement;
+    return movements;
   });
 }
 export function useStock() {
@@ -64,6 +75,17 @@ export function useStock() {
     if (snapshot.status === 'loading') void loadStock();
   }, []);
   return state;
+}
+
+export function deleteStockItem(itemKey: string) {
+  return enqueue(async () => {
+    if (snapshot.status !== 'ready') throw Error('Kho chưa sẵn sàng.');
+    const history = snapshot.history.filter((movement) => stockKey(movement) !== itemKey);
+    if (history.length === snapshot.history.length) return;
+    const stock = balances(history);
+    await AsyncStorage.setItem(key, JSON.stringify(history));
+    publish({ status: 'ready', history, stock });
+  });
 }
 
 export function setReceiptPayment(id: string, paid: number | undefined) {

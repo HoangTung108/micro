@@ -95,6 +95,13 @@ export function parseProduct(input: string): Product {
   return { amount: '', unit: '', name: '' };
 }
 
+export function productPhrases(input: string): string[] {
+  return input.normalize('NFC').trim()
+    .split(/[;\r\n]+|(?<!\d),|,(?!\d)|\s+(?:và|rồi)\s+/iu)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
 export function validateProduct(row: Product) {
   const n = Number(row.amount.replace(',', '.'));
   if (!/^\d+(?:[.,]\d+)?$/.test(row.amount) || !Number.isFinite(n) || n <= 0)

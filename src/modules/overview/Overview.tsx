@@ -49,7 +49,7 @@ export function Overview({
               accessibilityRole="button"
               accessibilityLabel={'Cảnh báo, ' + label}
               onPress={() => open('alerts')}
-              style={[s.brand, { backgroundColor: '#222126', borderColor: '#FFFFFF50' }]}
+              style={s.notification}
             >
               <Ionicons name="notifications" size={23} color={signal} />
             </Pressable>
@@ -161,6 +161,12 @@ const s = StyleSheet.create({
     backgroundColor: '#532617',
     borderWidth: 2,
     borderColor: '#CD7951',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notification: {
+    width: 43,
+    height: 43,
     alignItems: 'center',
     justifyContent: 'center',
   },

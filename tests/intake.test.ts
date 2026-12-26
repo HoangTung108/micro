@@ -1,6 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { example, normalizeProduct, parseProduct, validateProduct } from '../src/modules/intake/product';
+import { example, normalizeProduct, parseProduct, productPhrases, validateProduct } from '../src/modules/intake/product';
+
+test('splits dictated batches while preserving decimal commas and invalid entries', () => {
+  const rows = productPhrases('1,5 ký gạo và ba lít sữa, hai hộp trứng\nthiếu số lượng')
+    .map(parseProduct);
+  assert.deepEqual(rows.slice(0, 3).map(({ amount, name }) => [amount, name]), [
+    ['1,5', 'gạo'],
+    ['3', 'sữa'],
+    ['2', 'trứng'],
+  ]);
+  assert.ok(validateProduct(rows[3]));
+});
 
 test('spoken template and recognized digits produce the same fields', () => {
   for (const line of [example, '12 hộp cơm gà.', 'Nhập kho 12 hộp cơm gà']) {
