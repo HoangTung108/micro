@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "MicroKitchen SafeGuard",
+    "slug": "microkitchen-safeguard",
+    "version": "1.0.0",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-font",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Cho phép MicroKitchen dùng micrô để nhập nguyên liệu và tìm kiếm bằng giọng nói.",
+          "speechRecognitionPermission": "Cho phép MicroKitchen chuyển lời nói thành văn bản để nhập nguyên liệu và tìm kiếm."
+        }
+      ]
+    ]
+  }
+}
