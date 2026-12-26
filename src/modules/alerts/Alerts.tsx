@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Page } from '../../ui/Page';
+import { Page, CircleButton } from '../../ui/Page';
 import { useTheme } from '../../ui/theme';
 import { sensors, reading, names, levels, type Sensor } from '../../../server/src/model';
 import type { useMonitor } from './useMonitor';
@@ -9,7 +9,7 @@ import { subscribe } from './service';
 
 const icons = { temperature: 'thermometer', humidity: 'water', gas: 'cloud' } as const;
 function Gauge({ id, item }: { id: Sensor; item: ReturnType<typeof reading> }) {
-  const { color, ui, palette } = useTheme();
+  const { color, ui, palette, signal } = useTheme();
   const tint = item ? palette[item.level] : color.muted;
   return (
     <View style={ui.card}>
@@ -49,7 +49,7 @@ function Gauge({ id, item }: { id: Sensor; item: ReturnType<typeof reading> }) {
               key={i}
               style={{
                 flex: (band.until - start) / (item.max - item.min),
-                backgroundColor: ['#35C96F', '#FFDA24', '#FF4747'][band.level],
+                backgroundColor: signal[band.level],
               }}
             />
           );
@@ -92,27 +92,22 @@ export function Alerts({ monitor, back }: { monitor: ReturnType<typeof useMonito
   return (
     <Page
       title="Cảnh báo"
-      top={
-        <View style={ui.between}>
-          <Pressable onPress={back} hitSlop={10} accessibilityLabel="Quay lại">
-            <Ionicons name="chevron-back" color={color.blue} size={26} />
-          </Pressable>
-          <Text style={[ui.muted, { flexShrink: 1 }]}>{status}</Text>
-          <Pressable accessibilityLabel="Kết nối lại" hitSlop={10} onPress={refresh}>
-            <Ionicons name="refresh" size={22} color={color.blue} />
-          </Pressable>
+      back={back}
+      right={<CircleButton label="Kết nối lại" icon="refresh" onPress={refresh} />}
+      lead={
+        <View style={{ gap: 6 }}>
+          <Text style={ui.caption}>TRẠNG THÁI CẢM BIẾN</Text>
+          <Text style={[ui.metric, { fontSize: 27 }]}>
+            {monitor.level === null ? 'Chưa xác định' : levels[monitor.level]}
+          </Text>
+          <Text style={ui.muted}>{status}</Text>
         </View>
       }
     >
       <View style={{ gap: 14 }}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={enable}
-          disabled={busy}
-          style={[ui.row, s.button, { backgroundColor: color.panel }]}
-        >
-          <Ionicons name="notifications" color={color.blue} size={19} />
-          <Text style={ui.link}>{busy ? 'Đang đăng ký…' : 'Bật thông báo đẩy'}</Text>
+        <Pressable accessibilityRole="button" onPress={enable} disabled={busy} style={ui.primary}>
+          <Ionicons name="notifications" color={color.base} size={19} />
+          <Text style={ui.primaryText}>{busy ? 'Đang đăng ký…' : 'Bật thông báo đẩy'}</Text>
         </Pressable>
         {!!message && <Text style={ui.muted}>{message}</Text>}
         {sensors.map((id) => (
@@ -127,7 +122,7 @@ export function Alerts({ monitor, back }: { monitor: ReturnType<typeof useMonito
   );
 }
 const s = StyleSheet.create({
-  value: { fontSize: 28, fontWeight: '700', color: 'white' },
+  value: { fontSize: 28, fontWeight: '700' },
   track: {
     height: 10,
 
@@ -147,5 +142,4 @@ const s = StyleSheet.create({
     borderColor: 'black',
     borderWidth: 1,
   },
-  button: { borderRadius: 25, padding: 14, justifyContent: 'center' },
 });

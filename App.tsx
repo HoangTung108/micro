@@ -5,6 +5,7 @@ import { GlassTabs, type Tab } from './src/navigation/GlassTabs';
 import { Overview } from './src/modules/overview/Overview';
 import { Catalog } from './src/modules/catalog/Catalog';
 import type { Feature } from './src/modules/catalog/features';
+import { Reports } from './src/modules/reports/Reports';
 import { StockScreen } from './src/modules/stock';
 import { FeatureScreen } from './src/modules/feature/FeatureScreen';
 import { useTheme } from './src/ui/theme';
@@ -42,6 +43,8 @@ export default function App() {
       <View style={{ flex: 1, backgroundColor: color.background }}>
         {detail === 'alerts' ? (
           <Alerts monitor={monitor} back={() => open(undefined)} />
+        ) : detail === 'accounts' || detail === 'shopping' || detail === 'statistics' ? (
+          <Reports initial={detail} back={() => open(undefined)} />
         ) : detail === 'inventory' ||
           detail === 'portions' ||
           detail === 'usage' ||

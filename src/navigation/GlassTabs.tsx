@@ -18,9 +18,7 @@ export function GlassTabs({ current, select }: { current: Tab; select: (tab: Tab
   const { color, dark } = useTheme();
   const { bottom } = useSafeAreaInsets();
   return (
-    <View
-      style={[s.dock, { borderColor: dark ? '#FFFFFF50' : '#00000020', bottom: Math.max(14, bottom) }]}
-    >
+    <View style={[s.dock, { borderColor: color.rim, bottom: Math.max(14, bottom) }]}>
       {nativeGlass ? (
         <GlassView colorScheme="auto" glassEffectStyle="clear" style={StyleSheet.absoluteFill} />
       ) : (
@@ -28,7 +26,7 @@ export function GlassTabs({ current, select }: { current: Tab; select: (tab: Tab
           tint={dark ? 'dark' : 'light'}
           intensity={48}
           experimentalBlurMethod="dimezisBlurView"
-          style={[StyleSheet.absoluteFill, { backgroundColor: dark ? '#34343A45' : '#FFFFFF75' }]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: color.glass }]}
         />
       )}
       {tabs.map((tab) => {
@@ -40,7 +38,7 @@ export function GlassTabs({ current, select }: { current: Tab; select: (tab: Tab
             accessibilityState={{ selected: active }}
             key={tab.key}
             onPress={() => select(tab.key)}
-            style={[s.tab, active && { backgroundColor: dark ? '#00000045' : '#77AEFF30' }]}
+            style={[s.tab, active && { backgroundColor: color.active }]}
           >
             <Ionicons name={tab.icon} color={tint} size={24} />
             <Text maxFontSizeMultiplier={1.4} style={[s.label, { color: tint }]}>

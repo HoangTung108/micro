@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { features } from '../catalog/features';
 import { Page } from '../../ui/Page';
@@ -10,22 +10,7 @@ export function FeatureScreen({ id, back }: { id: keyof typeof featureMethods; b
   const items = featureMethods[id]();
   const item = features[id];
   return (
-    <Page
-      title={item.title}
-      top={
-        back && (
-          <Pressable
-            accessibilityRole="button"
-            onPress={back}
-            style={[ui.row, { alignSelf: 'flex-start' }]}
-            hitSlop={10}
-          >
-            <Ionicons name="chevron-back" size={22} color={color.blue} />
-            <Text style={ui.link}>Quay lại</Text>
-          </Pressable>
-        )
-      }
-    >
+    <Page title={item.title} back={back}>
       {items.length ? (
         <View style={{ gap: 12 }}>
           {items.map((row) => (

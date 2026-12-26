@@ -1,3 +1,4 @@
+import { Segment } from '../../ui/Segment';
 import { useEffect, useState } from 'react';
 import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -16,6 +17,7 @@ export function StockPanel({
   byPortion?: boolean;
 }) {
   const [direction, setDirection] = useState(initialDirection);
+  const [paid, setPaid] = useState('');
   const [count, setCount] = useState('1');
   const { stock, history, status } = useStock();
   const ready = status === 'ready';
@@ -36,8 +38,14 @@ export function StockPanel({
   const result = preview(stock, row, direction, count);
   const mismatch =
     direction === 'in' ? /^xuất /i.test(voice.query.trim()) : /^(nhập|thêm) /i.test(voice.query.trim());
-  const problem = mismatch ? 'Chọn đúng thao tác nhập hoặc xuất theo câu vừa đọc.' : result.error;
+  const problem =
+    paid && !/^\d{1,12}$/.test(paid)
+      ? 'Nhập số tiền bằng đồng, chỉ dùng chữ số.'
+      : mismatch
+        ? 'Chọn đúng thao tác nhập hoặc xuất theo câu vừa đọc.'
+        : result.error;
   function change(text: string) {
+    setPaid('');
     edit(undefined);
     voice.edit(text);
     setMessage('');
@@ -47,7 +55,12 @@ export function StockPanel({
     Keyboard.dismiss();
     setSaving(true);
     try {
-      await recordStock(row, direction, count);
+      await recordStock(
+        row,
+        direction,
+        count,
+        direction === 'in' && paid !== '' ? Number(paid) : undefined,
+      );
       change('');
       setCount('1');
       setMessage(action + ' thành công.');
@@ -62,15 +75,7 @@ export function StockPanel({
       <View style={{ flex: 1, gap: 6 }}>
         <Text style={ui.muted}>{label}</Text>
         <TextInput
-          style={[
-            ui.body,
-            {
-              backgroundColor: color.background,
-              borderRadius: 13,
-              paddingHorizontal: 12,
-              minHeight: 46,
-            },
-          ]}
+          style={ui.field}
           editable={!locked}
           accessibilityLabel={label}
           placeholder={hint}
@@ -87,39 +92,19 @@ export function StockPanel({
   }
   return (
     <View style={{ gap: 14 }}>
-      <View style={[ui.row, { padding: 5, backgroundColor: color.panel, borderRadius: 25 }]}>
-        {(['in', 'out'] as const).map((mode) => (
-          <Pressable
-            key={mode}
-            disabled={locked}
-            accessibilityRole="button"
-            accessibilityState={{ selected: mode === direction }}
-            onPress={() => {
-              setDirection(mode);
-              setMessage('');
-            }}
-            style={[
-              ui.row,
-              {
-                flex: 1,
-                justifyContent: 'center',
-                paddingVertical: 12,
-                borderRadius: 22,
-                backgroundColor: mode === direction ? color.blue : 'transparent',
-              },
-            ]}
-          >
-            <Ionicons
-              name={mode === 'in' ? 'arrow-down-circle' : 'arrow-up-circle'}
-              color={mode === direction ? color.background : color.muted}
-              size={20}
-            />
-            <Text style={[ui.body, { color: mode === direction ? color.background : color.muted }]}>
-              {mode === 'in' ? 'Nhập kho' : 'Xuất kho'}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      <Segment
+        items={[
+          ['in', 'Nhập kho'],
+          ['out', 'Xuất kho'],
+        ]}
+        current={direction}
+        disabled={locked}
+        select={(mode) => {
+          setPaid('');
+          setDirection(mode);
+          setMessage('');
+        }}
+      />
       {status === 'error' && (
         <Pressable onPress={loadStock}>
           <Text style={ui.link}>Không đọc được kho. Thử lại</Text>
@@ -167,16 +152,7 @@ export function StockPanel({
           </Pressable>
         </View>
         <TextInput
-          style={[
-            ui.body,
-            {
-              backgroundColor: color.background,
-              padding: 14,
-              borderRadius: 16,
-              minHeight: 72,
-              textAlignVertical: 'top',
-            },
-          ]}
+          style={[ui.field, { minHeight: 64, textAlignVertical: 'top' }]}
           multiline
           accessibilityLabel="Nội dung nhận dạng"
           editable={!locked}
@@ -188,15 +164,7 @@ export function StockPanel({
         <Pressable
           accessibilityRole="button"
           disabled={voice.pending || saving}
-          style={[
-            ui.row,
-            {
-              backgroundColor: voice.listening ? '#BA243B' : '#0666CF',
-              borderRadius: 26,
-              minHeight: 50,
-              justifyContent: 'center',
-            },
-          ]}
+          style={[ui.primary, voice.listening && { backgroundColor: color.pink }]}
           onPress={() => {
             if (!voice.listening) {
               setMessage('');
@@ -204,8 +172,8 @@ export function StockPanel({
             void voice.toggle();
           }}
         >
-          <Ionicons name={voice.listening ? 'stop' : 'mic'} size={22} color="white" />
-          <Text style={[ui.body, { color: 'white' }]}>
+          <Ionicons name={voice.listening ? 'stop' : 'mic'} size={22} color={color.base} />
+          <Text style={ui.primaryText}>
             {voice.pending
               ? 'Đang mở mic…'
               : voice.listening
@@ -231,13 +199,29 @@ export function StockPanel({
           <>
             <Text style={ui.muted}>Số phần</Text>
             <TextInput
-              style={[ui.body, { backgroundColor: color.background, borderRadius: 13, padding: 12 }]}
+              style={ui.field}
               accessibilityLabel="Số phần"
               editable={!locked}
               keyboardType="number-pad"
               value={count}
               onChangeText={setCount}
             />
+          </>
+        )}
+        {direction === 'in' && (
+          <>
+            <Text style={ui.muted}>Tổng tiền đã trả cho lần nhập (đ)</Text>
+            <TextInput
+              accessibilityLabel="Tổng tiền đã trả"
+              style={ui.field}
+              placeholderTextColor={color.muted}
+              editable={!locked}
+              keyboardType="number-pad"
+              value={paid}
+              onChangeText={setPaid}
+              placeholder="Để trống nếu chưa ghi chi"
+            />
+            <Text style={ui.muted}>Số tiền này tự vào sổ chi. Không nhập lại trong sổ.</Text>
           </>
         )}
         {ready && !problem && result.product && (
@@ -255,14 +239,9 @@ export function StockPanel({
           accessibilityRole="button"
           disabled={!!problem || locked || !ready}
           onPress={save}
-          style={{
-            padding: 14,
-            borderRadius: 24,
-            alignItems: 'center',
-            backgroundColor: problem || locked || !ready ? color.background : '#0666CF',
-          }}
+          style={[ui.primary, (!!problem || locked || !ready) && { backgroundColor: color.group }]}
         >
-          <Text style={[ui.body, { color: problem || locked || !ready ? color.muted : 'white' }]}>
+          <Text style={[ui.primaryText, (!!problem || locked || !ready) && { color: color.muted }]}>
             {saving ? 'Đang lưu…' : 'Xác nhận ' + action.toLowerCase()}
           </Text>
         </Pressable>

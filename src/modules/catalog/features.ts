@@ -7,7 +7,9 @@ export const features = {
   portions: { title: 'Định lượng', icon: 'scale', accent: 'violet' },
   expiry: { title: 'Hạn sử dụng', icon: 'calendar', accent: 'green' },
   alerts: { title: 'Cảnh báo', icon: 'notifications', accent: 'pink' },
-  shopping: { title: 'Danh sách mua', icon: 'cart', accent: 'mint' },
+  accounts: { title: 'Sổ thu chi', icon: 'wallet', accent: 'green' },
+  statistics: { title: 'Thống kê', icon: 'bar-chart', accent: 'blue' },
+  shopping: { title: 'Mua ngày mai', icon: 'cart', accent: 'mint' },
   intake: { title: 'Nhập kho', icon: 'arrow-down-circle', accent: 'orange' },
   usage: { title: 'Xuất kho', icon: 'arrow-up-circle', accent: 'violet' },
 } as const satisfies Record<

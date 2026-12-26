@@ -1,7 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Page } from '../../ui/Page';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../ui/theme';
 import { useStock } from '../stock/store';
 import { levels } from '../../../server/src/model';
@@ -17,22 +17,33 @@ export function Overview({
   browse: () => void;
 }) {
   const { color, ui, dark, palette } = useTheme();
+  const inset = useSafeAreaInsets();
+  const background = dark ? color.base : '#F3F3F8';
+  const card = [ui.card, { backgroundColor: dark ? color.group : color.panel }];
+  const section = [ui.section, { marginTop: 22 }];
   const { stock, status } = useStock();
   const signal = level === null ? '#B6B6BE' : ['#42DF83', '#FFDA24', '#FF4747'][level];
   const label = level === null ? 'Chưa xác định' : levels[level];
   return (
-    <>
+    <View style={{ flex: 1, backgroundColor: background }}>
       <LinearGradient
         pointerEvents="none"
-        colors={
-          dark ? ['#914221', '#62301D', color.background] : ['#FFCB9E', '#FFE1C6', color.background]
-        }
+        colors={dark ? ['#914221', '#62301D', background] : ['#FFCB9E', '#FFE1C6', background]}
         locations={[0, 0.44, 1]}
         style={s.gradient}
       />
-      <Page
-        title="Tổng quan"
-        top={
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingTop: inset.top,
+          paddingHorizontal: 16 + Math.max(inset.left, inset.right),
+          paddingBottom: inset.bottom + 118,
+          maxWidth: 680,
+          width: '100%',
+          alignSelf: 'center',
+        }}
+      >
+        <View style={{ height: 62, justifyContent: 'center' }}>
           <View style={[ui.row, { justifyContent: 'flex-end' }]}>
             <Pressable
               accessibilityRole="button"
@@ -46,9 +57,11 @@ export function Overview({
               <Ionicons name="restaurant" color="white" size={21} />
             </View>
           </View>
-        }
-      >
-        <View style={ui.section}>
+        </View>
+        <Text accessibilityRole="header" style={ui.title}>
+          Tổng quan
+        </Text>
+        <View style={section}>
           <View style={ui.between}>
             <Text style={ui.heading}>Bếp của tôi</Text>
             <Pressable
@@ -61,7 +74,7 @@ export function Overview({
             </Pressable>
           </View>
           <Pressable
-            style={[ui.card, { minHeight: 138, justifyContent: 'space-between' }]}
+            style={[card, { minHeight: 138, justifyContent: 'space-between' }]}
             onPress={() => open('inventory')}
             accessibilityRole="button"
           >
@@ -88,20 +101,35 @@ export function Overview({
         <Pressable
           accessibilityRole="button"
           onPress={browse}
-          style={[ui.card, ui.between, { marginTop: 18 }]}
+          style={[card, ui.between, { marginTop: 18 }]}
         >
           <Ionicons name="grid" color={color.blue} size={20} />
           <Text style={[ui.body, { flex: 1, marginLeft: 8 }]}>Danh mục bếp</Text>
           <Chevron />
         </Pressable>
-        <View style={ui.section}>
+        <View style={section}>
+          <Text style={ui.heading}>Kinh doanh</Text>
+          <View style={card}>
+            {(['accounts', 'statistics', 'shopping'] as const).map((id) => (
+              <Pressable
+                key={id}
+                accessibilityRole="button"
+                onPress={() => open(id)}
+                style={[ui.row, { minHeight: 40 }]}
+              >
+                <Ionicons name={features[id].icon} size={22} color={color[features[id].accent]} />
+                <Text style={[ui.body, { flex: 1 }]}>{features[id].title}</Text>
+                <Chevron />
+              </Pressable>
+            ))}
+          </View>
           <Text style={ui.heading}>Theo dõi</Text>
           {(['storage', 'expiry', 'alerts'] as const).map((id) => {
             const item = features[id];
             const accent =
               id === 'alerts' ? (level === null ? color.muted : palette[level]) : color[item.accent];
             return (
-              <Pressable key={id} accessibilityRole="button" style={ui.card} onPress={() => open(id)}>
+              <Pressable key={id} accessibilityRole="button" style={card} onPress={() => open(id)}>
                 <View style={ui.between}>
                   <View style={ui.row}>
                     <Ionicons name={item.icon} size={20} color={accent} />
@@ -116,8 +144,8 @@ export function Overview({
             );
           })}
         </View>
-      </Page>
-    </>
+      </ScrollView>
+    </View>
   );
 }
 function Chevron() {

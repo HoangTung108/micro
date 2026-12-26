@@ -2,7 +2,13 @@ import Decimal from 'decimal.js';
 import { normalizeProduct, validateProduct, type Product } from '../intake/product';
 
 export type Direction = 'in' | 'out';
-export type Movement = Product & { id: string; direction: Direction; portions: number };
+export type Movement = Product & {
+  id: string;
+  at?: number;
+  paid?: number;
+  direction: Direction;
+  portions: number;
+};
 export type Balance = Product & { key: string };
 const conversions: Record<string, [string, number]> = {
   kg: ['g', 1000],
@@ -11,10 +17,10 @@ const conversions: Record<string, [string, number]> = {
 };
 const quantity = (value: string) => new Decimal(value.replace(',', '.'));
 const format = (number: Decimal) => number.toFixed().replace('.', ',');
-function unitInfo(unit: string): [string, number] {
+export function unitInfo(unit: string): [string, number] {
   return conversions[unit] ?? [unit, 1];
 }
-function stockKey(row: Product) {
+export function stockKey(row: Product) {
   return JSON.stringify([
     row.name.normalize('NFC').toLowerCase().trim().replace(/\s+/g, ' '),
     unitInfo(row.unit)[0],
@@ -75,6 +81,15 @@ export function readHistory(raw: string | null): Movement[] {
       !['in', 'out'].includes(direction)
     )
       throw Error('Invalid stock record');
-    return { ...normalizeProduct(row), id: row.id, direction, portions };
+    const legacyTime = Number(row.id.match(/^([0-9]{13})(?:-|$)/)?.[1]);
+    const at = row.at ?? (Number.isFinite(legacyTime) ? legacyTime : undefined);
+    if (at !== undefined && (!Number.isSafeInteger(at) || !Number.isFinite(new Date(at).getTime())))
+      throw Error('Invalid date');
+    if (
+      row.paid !== undefined &&
+      (!Number.isSafeInteger(row.paid) || row.paid < 0 || direction !== 'in')
+    )
+      throw Error('Invalid payment');
+    return { ...normalizeProduct(row), id: row.id, direction, portions, at, paid: row.paid };
   });
 }

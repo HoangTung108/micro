@@ -36,12 +36,16 @@ export function loadStock() {
     }
   });
 }
-export function recordStock(row: Product, direction: Direction, count = '1') {
+export function recordStock(row: Product, direction: Direction, count = '1', paid?: number) {
   return enqueue(async () => {
     if (snapshot.status !== 'ready') throw Error('Kho chưa sẵn sàng.');
     const result = preview(snapshot.stock, row, direction, count);
     if ('error' in result) throw Error(result.error);
+    if (paid !== undefined && (direction !== 'in' || !Number.isSafeInteger(paid) || paid < 0))
+      throw Error('Số tiền không hợp lệ.');
     const movement = {
+      at: Date.now(),
+      paid,
       ...result.product,
       id: Date.now() + '-' + snapshot.history.length,
       direction,
@@ -60,4 +64,21 @@ export function useStock() {
     if (snapshot.status === 'loading') void loadStock();
   }, []);
   return state;
+}
+
+export function setReceiptPayment(id: string, paid: number | undefined) {
+  return enqueue(async () => {
+    if (
+      snapshot.status !== 'ready' ||
+      !snapshot.history.some((row) => row.id === id && row.direction === 'in')
+    )
+      throw Error('Không tìm thấy phiếu nhập.');
+    if (paid !== undefined && (!Number.isSafeInteger(paid) || paid < 0))
+      throw Error('Số tiền không hợp lệ.');
+    const history = snapshot.history.map((row) =>
+      row.id === id && row.direction === 'in' ? { ...row, paid } : row,
+    );
+    await AsyncStorage.setItem(key, JSON.stringify(history));
+    publish({ ...snapshot, history });
+  });
 }

@@ -1,12 +1,20 @@
 import { StyleSheet, useColorScheme } from 'react-native';
 
 const darkColors = {
-  background: '#000',
-  panel: '#1C1C1E',
+  base: '#000',
+  group: '#1C1C1E',
+  track: '#303034',
+  selected: '#5A5A60',
+  background: '#1C1C1E',
+  glass: '#34343A45',
+  rim: '#FFFFFF50',
+  active: '#00000045',
+  panel: '#2C2C2E',
   text: '#FFF',
   muted: '#A1A1AA',
   divider: '#38383B',
   blue: '#52ACFF',
+  chart: '#F26932',
   orange: '#FF703D',
   green: '#6BDB83',
   violet: '#BD86FF',
@@ -14,12 +22,20 @@ const darkColors = {
   mint: '#55D4C5',
 };
 const lightColors: typeof darkColors = {
-  background: '#F3F3F8',
+  base: '#FFF',
+  group: '#F2F2F7',
+  track: '#E4E4EA',
+  selected: '#FFF',
+  background: '#F2F2F7',
+  glass: '#FFFFFF75',
+  rim: '#00000020',
+  active: '#77AEFF30',
   panel: '#FFFFFF',
   text: '#17171A',
   muted: '#60606B',
   divider: '#D3D3DA',
   blue: '#005FC9',
+  chart: '#F26932',
   orange: '#BE4210',
   green: '#15743E',
   violet: '#8341B8',
@@ -28,6 +44,44 @@ const lightColors: typeof darkColors = {
 };
 function createTheme(color: typeof darkColors, dark: boolean) {
   const ui = StyleSheet.create({
+    circle: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: color.group,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: color.divider,
+    },
+    selected: {
+      backgroundColor: color.selected,
+      shadowOffset: { width: 0, height: 1 },
+      shadowRadius: 3,
+      shadowOpacity: 0.12,
+      elevation: 1,
+    },
+    field: {
+      backgroundColor: color.background,
+      borderRadius: 14,
+      minHeight: 46,
+      padding: 12,
+      color: color.text,
+      fontSize: 17,
+    },
+    primary: {
+      minHeight: 48,
+      paddingHorizontal: 14,
+      borderRadius: 26,
+      backgroundColor: color.blue,
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexDirection: 'row',
+      gap: 8,
+    },
+    primaryText: { color: color.base, fontWeight: '600', fontSize: 17 },
+    caption: { color: color.muted, fontWeight: '600', fontSize: 13, letterSpacing: 0.25 },
+    metric: { fontSize: 34, fontWeight: '600', fontVariant: ['tabular-nums'], color: color.text },
     title: { fontSize: 35, fontWeight: '700', letterSpacing: -1, color: color.text, marginBottom: 12 },
     heading: { fontSize: 22, fontWeight: '700', letterSpacing: -0.5, color: color.text, marginLeft: 16 },
     body: { fontSize: 17, color: color.text, fontWeight: '500' },
@@ -42,13 +96,14 @@ function createTheme(color: typeof darkColors, dark: boolean) {
       padding: 17,
       gap: 12,
     },
-    section: { marginTop: 22, gap: 13 },
+    section: { marginTop: 8, gap: 13 },
   });
 
   return {
     color,
     ui,
     dark,
+    signal: ['#35C96F', '#FFDA24', '#FF4747'],
     palette: dark ? ['#42DF83', '#FFDB36', '#FF5757'] : ['#10743D', '#886500', '#BE192B'],
   };
 }
