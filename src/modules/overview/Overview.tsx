@@ -1,0 +1,141 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Page } from '../../ui/Page';
+import { useTheme } from '../../ui/theme';
+import { useStock } from '../stock/store';
+import { levels } from '../../../server/src/model';
+import { features, type OpenFeature } from '../catalog/features';
+
+export function Overview({
+  open,
+  browse,
+  level,
+}: {
+  level: number | null;
+  open: OpenFeature;
+  browse: () => void;
+}) {
+  const { color, ui, dark, palette } = useTheme();
+  const { stock, status } = useStock();
+  const signal = level === null ? '#B6B6BE' : ['#42DF83', '#FFDA24', '#FF4747'][level];
+  const label = level === null ? 'Chưa xác định' : levels[level];
+  return (
+    <>
+      <LinearGradient
+        pointerEvents="none"
+        colors={
+          dark ? ['#914221', '#62301D', color.background] : ['#FFCB9E', '#FFE1C6', color.background]
+        }
+        locations={[0, 0.44, 1]}
+        style={s.gradient}
+      />
+      <Page
+        title="Tổng quan"
+        top={
+          <View style={[ui.row, { justifyContent: 'flex-end' }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={'Cảnh báo, ' + label}
+              onPress={() => open('alerts')}
+              style={[s.brand, { backgroundColor: '#222126', borderColor: '#FFFFFF50' }]}
+            >
+              <Ionicons name="notifications" size={23} color={signal} />
+            </Pressable>
+            <View style={s.brand}>
+              <Ionicons name="restaurant" color="white" size={21} />
+            </View>
+          </View>
+        }
+      >
+        <View style={ui.section}>
+          <View style={ui.between}>
+            <Text style={ui.heading}>Bếp của tôi</Text>
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={10}
+              onPress={browse}
+              style={{ marginRight: 16 }}
+            >
+              <Text style={ui.link}>Xem tất cả</Text>
+            </Pressable>
+          </View>
+          <Pressable
+            style={[ui.card, { minHeight: 138, justifyContent: 'space-between' }]}
+            onPress={() => open('inventory')}
+            accessibilityRole="button"
+          >
+            <View style={ui.between}>
+              <View style={ui.row}>
+                <Ionicons name="basket" size={19} color={color.orange} />
+                <Text style={[ui.body, { color: color.orange, fontWeight: '600' }]}>Nguyên liệu</Text>
+              </View>
+              <Chevron />
+            </View>
+            <View style={ui.between}>
+              <View style={{ flex: 1 }}>
+                <Text style={[s.metric, { color: color.text }]}>
+                  {status === 'ready' ? stock.length : '—'}
+                </Text>
+                <Text style={ui.muted}>
+                  {status === 'ready' ? 'Mặt hàng còn trong kho' : 'Chưa có dữ liệu'}
+                </Text>
+              </View>
+              <Ionicons name="basket-outline" size={62} color="#72402F" />
+            </View>
+          </Pressable>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={browse}
+          style={[ui.card, ui.between, { marginTop: 18 }]}
+        >
+          <Ionicons name="grid" color={color.blue} size={20} />
+          <Text style={[ui.body, { flex: 1, marginLeft: 8 }]}>Danh mục bếp</Text>
+          <Chevron />
+        </Pressable>
+        <View style={ui.section}>
+          <Text style={ui.heading}>Theo dõi</Text>
+          {(['storage', 'expiry', 'alerts'] as const).map((id) => {
+            const item = features[id];
+            const accent =
+              id === 'alerts' ? (level === null ? color.muted : palette[level]) : color[item.accent];
+            return (
+              <Pressable key={id} accessibilityRole="button" style={ui.card} onPress={() => open(id)}>
+                <View style={ui.between}>
+                  <View style={ui.row}>
+                    <Ionicons name={item.icon} size={20} color={accent} />
+                    <Text style={[ui.body, { color: accent, fontWeight: '600' }]}>{item.title}</Text>
+                  </View>
+                  <Chevron />
+                </View>
+                <View style={[s.empty, { borderColor: color.divider }]}>
+                  <Text style={ui.muted}>{id === 'alerts' ? label : 'Chưa có dữ liệu'}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </Page>
+    </>
+  );
+}
+function Chevron() {
+  return <Ionicons name="chevron-forward" color="#818185" size={19} />;
+}
+const s = StyleSheet.create({
+  gradient: { position: 'absolute', top: 0, width: '100%', height: 290 },
+  brand: {
+    width: 43,
+    height: 43,
+    borderRadius: 22,
+    alignSelf: 'flex-end',
+    backgroundColor: '#532617',
+    borderWidth: 2,
+    borderColor: '#CD7951',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  metric: { fontSize: 32, color: 'white', fontWeight: '700' },
+  empty: { borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 12 },
+});

@@ -24,7 +24,7 @@ export function useVoiceSearch(enabled = true) {
     const failure = speech.addListener('error', (event) => {
       setListening(false);
       if (event.error !== 'aborted')
-        setError('Không nhận được giọng nói. Hãy thử lại hoặc nhập từ khóa.');
+        setError('Không nhận được giọng nói. Hãy thử lại hoặc nhập bằng tay.');
     });
     return () => {
       mounted.current = false;
@@ -40,7 +40,7 @@ export function useVoiceSearch(enabled = true) {
     Keyboard.dismiss();
     setError('');
     if (!speech) {
-      setError('Cần bản cài đặt có hỗ trợ nhận dạng giọng nói. Bạn vẫn có thể gõ để tìm.');
+      setError('Cần bản cài đặt có hỗ trợ nhận dạng giọng nói. Bạn vẫn có thể gõ trực tiếp.');
       return;
     }
     try {

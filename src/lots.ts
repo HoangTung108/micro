@@ -32,7 +32,7 @@ const numbers: Record<string, string> = {
   chín: '9',
   mười: '10',
 };
-const units: Record<string, string> = {
+export const units: Record<string, string> = {
   'ki lô gam': 'kg',
   'ki lô': 'kg',
   'ki-lô-gam': 'kg',

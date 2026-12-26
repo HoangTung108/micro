@@ -3,5 +3,9 @@
   "compilerOptions": {
     "strict": true,
     "allowJs": false
-  }
+  },
+  "exclude": [
+    "node_modules",
+    "server"
+  ]
 }
