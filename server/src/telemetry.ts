@@ -1,5 +1,4 @@
-export const deviceId = process.env.EXPO_PUBLIC_ESP32_DEVICE_ID?.trim() || '04830858b9f4';
-import { sensors, names, type Sensor } from '../../../server/src/model';
+import { sensors, names, type Sensor } from './model';
 function fields(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -39,7 +38,7 @@ const ranges = { temperature: [-40, 80], humidity: [0, 100], gas: [0, 4095] };
 export type Level = 0 | 1 | 2 | null;
 export type Risk = Record<Sensor, Level>;
 
-export const labels = ['Trong mức thường gặp', 'Nguy hiểm', 'Cực kỳ nguy hiểm'];
+export const labels = ['Bình thường', 'Nguy hiểm', 'Cực kỳ nguy hiểm'];
 type Frame = ReturnType<typeof telemetry>;
 export type History = Frame[];
 export function remember(history: History, frame: Frame) {
@@ -107,18 +106,17 @@ export function alertMessage(
   data: ReturnType<typeof telemetry>,
 ) {
   if (!data.fresh) return;
-  const ids = sensors.filter((id) => (next[id] ?? 0) > (previous[id] ?? 0));
+  const ids = sensors
+    .filter((id) => (next[id] ?? 0) > (previous[id] ?? 0))
+    .sort((a, b) => next[b]! - next[a]!);
   if (!ids.length) return;
+  const level = next[ids[0]] as 1 | 2;
   return {
-    title: labels[Math.max(...ids.map((id) => next[id]!))] + ' · MicroKitchen',
+    level,
+    sensors: ids,
+    title: labels[level],
     body: ids
-      .map(
-        (id) =>
-          names[id] +
-          (data[id] === undefined ? '' : ' ' + data[id] + ' ' + units[id]) +
-          ' · ' +
-          labels[next[id]!],
-      )
-      .join('\n'),
+      .map((id) => names[id] + (data[id] === undefined ? '' : ' ' + data[id] + ' ' + units[id]))
+      .join(' · '),
   };
 }

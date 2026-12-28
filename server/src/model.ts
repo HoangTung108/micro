@@ -1,6 +1,13 @@
 export const sensors = ['temperature', 'humidity', 'gas'] as const;
 export type Sensor = (typeof sensors)[number];
 export const names = { temperature: 'Nhiệt độ', humidity: 'Độ ẩm', gas: 'Khí gas' };
+// Cloud Functions must run in the same region as the Realtime Database.
+export const region = 'asia-southeast1';
+export function validDevice(id: unknown): id is string {
+  return typeof id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(id);
+}
+// Android notification channel for each level; level 0 is never pushed.
+export const channels = [null, 'danger', 'critical'] as const;
 export const levels = ['An toàn', 'Nguy hiểm', 'Cực kỳ nguy hiểm'] as const;
 type Band = { until: number; level: 0 | 1 | 2 };
 export type Reading = { value: number; unit: string; min: number; bands: Band[]; at: number };

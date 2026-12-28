@@ -61,7 +61,12 @@ test('adaptive levels use previous unique fresh samples and independent escalati
   const warm = telemetry({ ...frame, dht22: { ...frame.dht22, temperatureC: 26 } }, now);
   const yellow = assess(warm, history);
   assert.equal(yellow.level, 1);
-  assert.ok(alertMessage({}, yellow.risk, warm));
+  assert.deepEqual(alertMessage({}, yellow.risk, warm), {
+    level: 1,
+    sensors: ['temperature'],
+    title: 'Nguy hiểm',
+    body: 'Nhiệt độ 26 °C',
+  });
   assert.equal(alertMessage(yellow.risk, yellow.risk, warm), undefined);
   const hot = telemetry(
     {
@@ -73,7 +78,15 @@ test('adaptive levels use previous unique fresh samples and independent escalati
   );
   const red = assess(hot, history);
   assert.deepEqual(red.risk, { temperature: 2, humidity: 2, gas: 2 });
-  assert.match(alertMessage(yellow.risk, red.risk, hot)!.title, /Cực kỳ/);
+  assert.deepEqual(alertMessage(yellow.risk, red.risk, hot), {
+    level: 2,
+    sensors: ['temperature', 'humidity', 'gas'],
+    title: 'Cực kỳ nguy hiểm',
+    body: 'Nhiệt độ 32 °C · Độ ẩm 40 % · Khí gas 1000 ADC',
+  });
+  const mixed = alertMessage({}, { temperature: 1, humidity: 0, gas: 2 }, hot)!;
+  assert.equal(mixed.level, 2);
+  assert.match(mixed.body, /^Khí gas/);
   assert.equal(alertMessage(red.risk, yellow.risk, warm), undefined);
   assert.equal(alertMessage({}, red.risk, telemetry(frame, now + 120001)), undefined);
   assert.equal(assess({ ...normal, at: now + 1800001 }, history).level, null);

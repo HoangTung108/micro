@@ -18,13 +18,13 @@ export function Overview({
   open: OpenFeature;
   browse: () => void;
 }) {
-  const { color, ui, dark, palette } = useTheme();
+  const { color, ui, dark, palette, signal: signals } = useTheme();
   const inset = useSafeAreaInsets();
   const background = dark ? color.base : '#F3F3F8';
   const card = [ui.card, { backgroundColor: dark ? color.group : color.panel }];
   const section = [ui.section, { marginTop: 22 }];
   const { stock, status } = useStock();
-  const signal = level === null ? '#B6B6BE' : ['#42DF83', '#FFDA24', '#FF4747'][level];
+  const signal = level === null ? '#B6B6BE' : signals[level];
   return (
     <View style={{ flex: 1, backgroundColor: background }}>
       <LinearGradient
@@ -48,7 +48,7 @@ export function Overview({
           <View style={[ui.row, { justifyContent: 'space-between' }]}>
             <View style={{ flex: 1 }}>
               <Image
-                source={require('../../../assets/icon.jpg')}
+                source={require('../../../assets/logo.png')}
                 accessibilityLabel="MicroKitchen SafeGuard"
                 accessible
                 resizeMode="contain"
@@ -154,7 +154,9 @@ export function Overview({
                   <Chevron />
                 </View>
                 <View style={[s.empty, { borderColor: color.divider }]}>
-                  <Text style={ui.muted}>{id === 'alerts' ? label : 'Chưa có dữ liệu'}</Text>
+                  <Text style={[ui.muted, id === 'alerts' && { color: accent }]}>
+                    {id === 'alerts' ? label : 'Chưa có dữ liệu'}
+                  </Text>
                 </View>
               </Pressable>
             );
@@ -170,9 +172,8 @@ function Chevron() {
 const s = StyleSheet.create({
   gradient: { position: 'absolute', top: 0, width: '100%', height: 290 },
   brand: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+    width: 37,
+    height: 44,
   },
   notification: {
     width: 43,

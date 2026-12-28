@@ -4,20 +4,19 @@ import { Page, CircleButton } from '../../ui/Page';
 import { useTheme } from '../../ui/theme';
 import { sensors, names, type Sensor } from '../../../server/src/model';
 import type { useMonitor } from './useMonitor';
-import { deviceId, units, labels } from './telemetry';
+import { units, labels } from './telemetry';
 
 const icons = { temperature: 'thermometer', humidity: 'water', gas: 'cloud' } as const;
 type Monitor = ReturnType<typeof useMonitor>;
 function Gauge({ id, monitor }: { id: Sensor; monitor: Monitor }) {
   const { ui, color, palette, signal } = useTheme();
   const { data, gauges } = monitor;
-  const { level, limits, count, ratio, min, max } = gauges[id];
+  const { count, ratio, min, max } = gauges[id];
+  const level = data.fresh ? gauges[id].level : null;
   const value = data[id];
-  const gas = id === 'gas';
-  const accent = { temperature: color.orange, humidity: color.blue, gas: color.violet }[id];
-  const tint = !data.fresh ? color.muted : level === null ? accent : signal[level];
+  const tint = level === null ? color.muted : palette[level];
   const label = !data.fresh
-    ? 'Chưa có dữ liệu mới'
+    ? 'Dữ liệu cũ'
     : level !== null
       ? labels[level]
       : value === undefined
@@ -25,24 +24,20 @@ function Gauge({ id, monitor }: { id: Sensor; monitor: Monitor }) {
         : count < 10
           ? 'Đang học · ' + count + '/10'
           : 'Thiếu trạng thái';
-  const fmt = (n: number) => Number(n.toFixed(2));
   return (
     <View style={ui.card}>
       <View style={ui.between}>
         <View style={ui.row}>
-          <Ionicons name={icons[id]} color={accent} size={22} />
+          <Ionicons name={icons[id]} color={tint} size={22} />
           <Text style={ui.body}>{names[id]}</Text>
         </View>
-        <Text style={ui.muted}>{gas ? 'MQ-6' : 'DHT22'}</Text>
+        <Text style={{ color: tint, fontWeight: '600' }}>{label}</Text>
       </View>
-      <View style={[ui.between, { flexWrap: 'wrap' }]}>
-        <Text style={[s.value, { color: data.fresh ? color.text : color.muted }]}>
-          {value === undefined ? '—' : value + ' ' + units[id]}
-        </Text>
-        <Text style={{ color: level === null ? color.muted : palette[level], fontWeight: '600' }}>
-          {label}
-        </Text>
-      </View>
+      <Text
+        style={[s.value, { color: level ? tint : data.fresh ? color.text : color.muted }]}
+      >
+        {value === undefined ? '—' : value + ' ' + units[id]}
+      </Text>
       <View
         accessible
         accessibilityRole="progressbar"
@@ -53,7 +48,7 @@ function Gauge({ id, monitor }: { id: Sensor; monitor: Monitor }) {
         <View
           style={{
             width: (ratio * 100 + '%') as `${number}%`,
-            backgroundColor: tint,
+            backgroundColor: level === null ? color.muted : signal[level],
             borderRadius: 6,
           }}
         />
@@ -64,35 +59,6 @@ function Gauge({ id, monitor }: { id: Sensor; monitor: Monitor }) {
           {max} {units[id]}
         </Text>
       </View>
-      {limits && data.fresh && (
-        <>
-          <Text style={ui.muted}>
-            Mức thường gặp · {fmt(limits.center)} {units[id]}
-          </Text>
-          <View style={[ui.row, { flexWrap: 'wrap' }]}>
-            {[limits.warning, limits.critical].map((v, i) => (
-              <Text key={i} style={{ color: palette[i + 1] }}>
-                {gas ? 'Tăng' : 'Lệch'} ≥ {fmt(v)} {units[id]}
-              </Text>
-            ))}
-          </View>
-        </>
-      )}
-      {gas && (
-        <>
-          <Text style={ui.muted}>
-            Điện áp ADC {data.adcVolts ?? '—'} V · Cảm biến {data.sensorVolts ?? '—'} V
-          </Text>
-          <Text style={{ color: tint }}>
-            {data.fresh ? '' : 'Bản ghi cuối · '}
-            {data.alarm === undefined
-              ? 'Thiếu trạng thái báo động'
-              : data.alarm
-                ? 'MQ-6 báo động'
-                : 'MQ-6 không báo động'}
-          </Text>
-        </>
-      )}
     </View>
   );
 }
@@ -105,8 +71,8 @@ export function Alerts({
 }) {
   const { ui, color, palette } = useTheme();
   const { data, status, refresh } = monitor;
-  const { summary } = monitor;
-  const { on, busy, toggle, message } = monitor;
+  const { summary, level } = monitor;
+  const { on, remote, busy, toggle, message } = monitor;
   return (
     <Page
       title="Cảnh báo"
@@ -114,13 +80,16 @@ export function Alerts({
       right={<CircleButton label="Kết nối lại" icon="refresh" onPress={refresh} />}
       lead={
         <View style={{ gap: 6 }}>
-          <Text style={ui.caption}>TRẠNG THÁI CẢM BIẾN</Text>
-          <Text style={[ui.metric, { fontSize: 27 }]}>{summary}</Text>
-          <Text style={ui.muted}>{status}</Text>
-          <Text style={ui.muted}>ESP32 · {deviceId}</Text>
-          {data.at && (
-            <Text style={ui.muted}>Lần đo cuối · {new Date(data.at).toLocaleString('vi-VN')}</Text>
-          )}
+          <Text
+            style={[ui.metric, { fontSize: 27 }, level !== null && { color: palette[level] }]}
+          >
+            {summary}
+          </Text>
+          <Text style={ui.muted}>
+            {data.fresh || !data.at
+              ? status
+              : 'Đo lúc ' + new Date(data.at).toLocaleString('vi-VN')}
+          </Text>
         </View>
       }
     >
@@ -142,24 +111,11 @@ export function Alerts({
           </Text>
         </Pressable>
         {!!message && <Text style={ui.muted}>{message}</Text>}
-        <Text style={ui.muted}>
-          {on ? 'Đã bật. ' : ''}Thông báo trên máy khi ứng dụng đang chạy và mức nguy hiểm tăng.
-          ESP32 báo gas sẽ được ưu tiên ngay.
-        </Text>
-        <View style={[ui.row, { flexWrap: 'wrap' }]}>
-          {labels.map((text, i) => (
-            <Text key={i} style={{ color: palette[i] }}>
-              ● {text}
-            </Text>
-          ))}
-        </View>
         {sensors.map((id) => (
           <Gauge key={id} id={id} monitor={monitor} />
         ))}
         <Text style={ui.muted}>
-          Phân tích 10–30 mẫu trước trong 30 phút. Màu biểu thị độ lệch so với lịch sử, không xác
-          nhận an toàn. MQ-6 hiển thị ADC thô. Dữ liệu quá 2 phút không phát cảnh báo. Ứng dụng
-          không thay thế thiết bị báo khí gas.
+          {remote ? '' : 'Chỉ báo khi ứng dụng đang chạy. '}Không thay thế thiết bị báo khí gas.
         </Text>
       </View>
     </Page>

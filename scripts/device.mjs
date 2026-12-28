@@ -72,6 +72,8 @@ function stage(platform, dir) {
     'tsconfig.json',
     'assets',
     'server/src/model.ts',
+    'server/src/telemetry.ts',
+    'google-services.json',
     'babel.config.js',
     '.env',
     '.env.local',
@@ -102,7 +104,13 @@ function stage(platform, dir) {
   );
   if (platform === 'ios')
     config.expo.ios = { ...config.expo.ios, bundleIdentifier: iosId, appleTeamId: team() };
-  else config.expo.android = { ...config.expo.android, package: androidId };
+  else {
+    config.expo.android = { ...config.expo.android, package: androidId };
+    // Firebase Cloud Messaging delivers alerts while the app is closed.
+    if (existsSync(join(root, 'google-services.json')))
+      config.expo.android.googleServicesFile = './google-services.json';
+    else console.warn('Thiếu google-services.json: Android chỉ nhận cảnh báo khi ứng dụng đang chạy.');
+  }
   writeFileSync(join(dir, 'app.json'), JSON.stringify(config, null, 2));
   writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg, null, 2));
   writeFileSync(

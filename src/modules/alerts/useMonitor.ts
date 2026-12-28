@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { AppState } from 'react-native';
 import { watchSensors } from './watchSensors';
 import { sensors } from '../../../server/src/model';
-import { enabled, subscribe, notify } from './service';
+import { connect, enabled, start, subscribe, notify } from './service';
 import {
   telemetry,
   assess,
@@ -15,6 +15,7 @@ import {
 export function useMonitor() {
   const [history, store] = useState<History>([]);
   const [on, setOn] = useState(false);
+  const [remote, setRemote] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const previous = useRef<Partial<Risk>>({});
@@ -42,8 +43,23 @@ export function useMonitor() {
       .catch(() => setOn(false));
   }
   useEffect(() => {
-    check();
+    start()
+      .then((value) => {
+        if (!loading.current) setOn(value);
+      })
+      .catch(() => setOn(false));
   }, []);
+  useEffect(() => {
+    setRemote(false);
+    if (!on) return;
+    let current = true;
+    connect()
+      .then((value) => current && setRemote(value))
+      .catch((error) => console.warn('Push registration failed', error));
+    return () => {
+      current = false;
+    };
+  }, [on]);
   const [raw, setRaw] = useState<unknown>();
   const [status, setStatus] = useState('Đang kết nối…');
   const [now, tick] = useState(Date.now);
@@ -100,11 +116,12 @@ export function useMonitor() {
           ? labels[level]
           : data.alarm === undefined || sensors.some((id) => data[id] === undefined)
             ? 'Thiếu dữ liệu'
-            : 'Đang học mức thường gặp';
+            : 'Đang học';
   return {
     data,
     gauges,
     on,
+    remote,
     busy,
     toggle,
     message,
