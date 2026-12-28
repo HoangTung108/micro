@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Page, CircleButton } from '../../ui/Page';
 import { useTheme } from '../../ui/theme';
 import { sensors, names, type Sensor } from '../../../server/src/model';
@@ -9,12 +10,19 @@ import { units, labels } from './telemetry';
 const icons = { temperature: 'thermometer', humidity: 'water', gas: 'cloud' } as const;
 type Monitor = ReturnType<typeof useMonitor>;
 function Gauge({ id, monitor }: { id: Sensor; monitor: Monitor }) {
-  const { ui, color, palette, signal } = useTheme();
+  const { ui, color, palette, ramp, sensor } = useTheme();
   const { data, gauges } = monitor;
   const { count, ratio, min, max } = gauges[id];
   const level = data.fresh ? gauges[id].level : null;
   const value = data[id];
-  const tint = level === null ? color.muted : palette[level];
+  const { ink, fill } = sensor[id];
+  const own = data.fresh ? ink : color.muted;
+  const tint = level === null ? own : palette[level];
+  const bar: [string, string] = !data.fresh
+    ? [color.muted, color.muted]
+    : level === null
+      ? fill
+      : ramp[level];
   const label = !data.fresh
     ? 'Dữ liệu cũ'
     : level !== null
@@ -25,17 +33,22 @@ function Gauge({ id, monitor }: { id: Sensor; monitor: Monitor }) {
           ? 'Đang học · ' + count + '/10'
           : 'Thiếu trạng thái';
   return (
-    <View style={ui.card}>
+    <View style={[ui.card, s.card, { borderColor: level ? palette[level] : 'transparent' }]}>
       <View style={ui.between}>
         <View style={ui.row}>
-          <Ionicons name={icons[id]} color={tint} size={22} />
+          <LinearGradient
+            colors={data.fresh ? fill : [color.muted, color.muted]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={s.badge}
+          >
+            <Ionicons name={icons[id]} color="#FFF" size={20} />
+          </LinearGradient>
           <Text style={ui.body}>{names[id]}</Text>
         </View>
-        <Text style={{ color: tint, fontWeight: '600' }}>{label}</Text>
+        <Text style={[s.pill, { color: tint, backgroundColor: tint + '1F' }]}>{label}</Text>
       </View>
-      <Text
-        style={[s.value, { color: level ? tint : data.fresh ? color.text : color.muted }]}
-      >
+      <Text style={[s.value, { color: level ? tint : own }]}>
         {value === undefined ? '—' : value + ' ' + units[id]}
       </Text>
       <View
@@ -43,14 +56,13 @@ function Gauge({ id, monitor }: { id: Sensor; monitor: Monitor }) {
         accessibilityRole="progressbar"
         accessibilityLabel={names[id]}
         accessibilityValue={{ text: (value ?? '—') + ' ' + units[id] + ' · ' + label }}
-        style={[s.track, { backgroundColor: color.divider }]}
+        style={[s.track, { backgroundColor: bar[1] + '2B' }]}
       >
-        <View
-          style={{
-            width: (ratio * 100 + '%') as `${number}%`,
-            backgroundColor: level === null ? color.muted : signal[level],
-            borderRadius: 6,
-          }}
+        <LinearGradient
+          colors={bar}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={{ width: (ratio * 100 + '%') as `${number}%`, borderRadius: 6 }}
         />
       </View>
       <View style={ui.between}>
@@ -122,13 +134,29 @@ export function Alerts({
   );
 }
 const s = StyleSheet.create({
+  card: { borderWidth: 1.5 },
+  badge: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pill: {
+    fontSize: 13,
+    fontWeight: '600',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 13,
+    overflow: 'hidden',
+    flexShrink: 1,
+  },
   value: { fontSize: 28, fontWeight: '700' },
   track: {
-    height: 10,
-
+    height: 12,
     borderRadius: 6,
+    overflow: 'hidden',
     flexDirection: 'row',
-    marginVertical: 6,
-    marginHorizontal: 6,
+    marginVertical: 4,
   },
 });

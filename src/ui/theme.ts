@@ -104,7 +104,19 @@ function createTheme(color: typeof darkColors, dark: boolean) {
     ui,
     dark,
     signal: ['#35C96F', '#FFDA24', '#FF4747'],
-    palette: dark ? ['#42DF83', '#FFDB36', '#FF5757'] : ['#10743D', '#886500', '#BE192B'],
+    // Start and end of the bar for each danger level.
+    ramp: [
+      ['#7BE3A0', '#22B45C'],
+      ['#FFE36B', '#F5AE00'],
+      ['#FF8A6B', '#E5203A'],
+    ] as [string, string][],
+    // Each sensor keeps its own colour; danger always overrides it.
+    sensor: {
+      temperature: { ink: dark ? '#FF9A62' : '#B8450B', fill: ['#FFB45E', '#F0562B'] as [string, string] },
+      humidity: { ink: dark ? '#62C6FF' : '#0A67B0', fill: ['#62D4F7', '#2478E8'] as [string, string] },
+      gas: { ink: dark ? '#C6A0FF' : '#7139BD', fill: ['#C79BFF', '#7A45E0'] as [string, string] },
+    },
+    palette: dark ? ['#42DF83', '#FFDB36', '#FF8080'] : ['#10743D', '#886500', '#BE192B'],
   };
 }
 const night = createTheme(darkColors, true);
