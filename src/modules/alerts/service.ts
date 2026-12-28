@@ -1,24 +1,7 @@
-import { db } from '../../firebase';
-import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Linking } from 'react-native';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
-
-export function watchSensors(update: (value: unknown, status: string) => void) {
-  if (!db) {
-    update(null, 'Chưa cấu hình Firebase');
-    return;
-  }
-  return onSnapshot(
-    doc(db, 'monitor', 'current'),
-    { includeMetadataChanges: true },
-    (snapshot) => {
-      if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites)
-        update(null, 'Đang chờ máy chủ');
-      else update(snapshot.data(), snapshot.exists() ? 'Đã kết nối' : 'Chưa có dữ liệu');
-    },
-    () => update(null, 'Không đọc được dữ liệu máy chủ'),
-  );
-}
 
 const notifications =
   Constants.executionEnvironment === 'storeClient'
@@ -44,17 +27,34 @@ export function onAlertTap(open: () => void) {
   const listener = notifications.addNotificationResponseReceivedListener(handle);
   return () => listener.remove();
 }
-export async function subscribe() {
-  if (!db) return 'Chưa cấu hình Firebase';
-  const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
-  if (!notifications || !projectId) return 'Cần bản cài đặt riêng có cấu hình EAS.';
-  if (Platform.OS === 'android')
-    await notifications.setNotificationChannelAsync('kitchen', {
-      name: 'Cảnh báo bếp',
-      importance: notifications.AndroidImportance.HIGH,
-    });
-  if (!(await notifications.requestPermissionsAsync()).granted) return 'Chưa cấp quyền thông báo.';
-  const token = await notifications.getExpoPushTokenAsync({ projectId });
-  await setDoc(doc(db, 'kitchenPush', token.data), { enabled: true });
-  return 'Đã đăng ký nhận thông báo';
+const key = 'microkitchen.local-alerts.v1';
+export async function enabled() {
+  return (
+    !!notifications &&
+    (await AsyncStorage.getItem(key)) === 'on' &&
+    (await notifications.getPermissionsAsync()).granted
+  );
+}
+export async function subscribe(on: boolean) {
+  if (!notifications) throw Error('Cần bản cài ứng dụng trên thiết bị.');
+  if (on) {
+    if (Platform.OS === 'android')
+      await notifications.setNotificationChannelAsync('kitchen', {
+        name: 'Cảnh báo bếp',
+        importance: notifications.AndroidImportance.HIGH,
+      });
+    const permission = await notifications.requestPermissionsAsync();
+    if (!permission.granted) {
+      if (!permission.canAskAgain) await Linking.openSettings();
+      throw Error('Hãy cấp quyền thông báo trong Cài đặt rồi bật lại.');
+    }
+  }
+  await AsyncStorage.setItem(key, on ? 'on' : 'off');
+}
+export async function notify(message: { title: string; body: string }) {
+  if (!notifications) return;
+  await notifications.scheduleNotificationAsync({
+    content: { ...message, sound: 'default', data: { screen: 'alerts' } },
+    trigger: Platform.OS === 'android' ? { channelId: 'kitchen' } : null,
+  });
 }

@@ -13,7 +13,15 @@
           "speechRecognitionPermission": "Cho phép MicroKitchen chuyển lời nói thành văn bản để nhập thành phẩm và tìm kiếm."
         }
       ],
-      "expo-notifications"
-    ]
+      "expo-notifications",
+      [
+        "react-native-ble-plx",
+        {
+          "neverForLocation": true,
+          "bluetoothAlwaysPermission": "Cho phép MicroKitchen SafeGuard tìm và kết nối với thiết bị ESP32 trong bếp."
+        }
+      ]
+    ],
+    "icon": "./assets/icon.jpg"
   }
 }

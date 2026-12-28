@@ -1,18 +1,20 @@
-import { ScrollView, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BluetoothButton } from '../bluetooth/Bluetooth';
+import { Image, ScrollView, Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../ui/theme';
 import { useStock } from '../stock/store';
-import { levels } from '../../../server/src/model';
 import { features, type OpenFeature } from '../catalog/features';
 
 export function Overview({
   open,
   browse,
   level,
+  label,
 }: {
   level: number | null;
+  label: string;
   open: OpenFeature;
   browse: () => void;
 }) {
@@ -23,7 +25,6 @@ export function Overview({
   const section = [ui.section, { marginTop: 22 }];
   const { stock, status } = useStock();
   const signal = level === null ? '#B6B6BE' : ['#42DF83', '#FFDA24', '#FF4747'][level];
-  const label = level === null ? 'Chưa xác định' : levels[level];
   return (
     <View style={{ flex: 1, backgroundColor: background }}>
       <LinearGradient
@@ -43,8 +44,18 @@ export function Overview({
           alignSelf: 'center',
         }}
       >
-        <View style={{ height: 62, justifyContent: 'center' }}>
-          <View style={[ui.row, { justifyContent: 'flex-end' }]}>
+        <View style={{ height: 60, justifyContent: 'center' }}>
+          <View style={[ui.row, { justifyContent: 'space-between' }]}>
+            <View style={{ flex: 1 }}>
+              <Image
+                source={require('../../../assets/icon.jpg')}
+                accessibilityLabel="MicroKitchen SafeGuard"
+                accessible
+                resizeMode="contain"
+                style={s.brand}
+              />
+            </View>
+            <BluetoothButton />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={'Cảnh báo, ' + label}
@@ -53,9 +64,6 @@ export function Overview({
             >
               <Ionicons name="notifications" size={23} color={signal} />
             </Pressable>
-            <View style={s.brand}>
-              <Ionicons name="restaurant" color="white" size={21} />
-            </View>
           </View>
         </View>
         <Text accessibilityRole="header" style={ui.title}>
@@ -81,7 +89,9 @@ export function Overview({
             <View style={ui.between}>
               <View style={ui.row}>
                 <Ionicons name="basket" size={19} color={color.orange} />
-                <Text style={[ui.body, { color: color.orange, fontWeight: '600' }]}>Nguyên liệu</Text>
+                <Text style={[ui.body, { color: color.orange, fontWeight: '600' }]}>
+                  Nguyên liệu
+                </Text>
               </View>
               <Chevron />
             </View>
@@ -127,13 +137,19 @@ export function Overview({
           {(['storage', 'expiry', 'alerts'] as const).map((id) => {
             const item = features[id];
             const accent =
-              id === 'alerts' ? (level === null ? color.muted : palette[level]) : color[item.accent];
+              id === 'alerts'
+                ? level === null
+                  ? color.muted
+                  : palette[level]
+                : color[item.accent];
             return (
               <Pressable key={id} accessibilityRole="button" style={card} onPress={() => open(id)}>
                 <View style={ui.between}>
                   <View style={ui.row}>
                     <Ionicons name={item.icon} size={20} color={accent} />
-                    <Text style={[ui.body, { color: accent, fontWeight: '600' }]}>{item.title}</Text>
+                    <Text style={[ui.body, { color: accent, fontWeight: '600' }]}>
+                      {item.title}
+                    </Text>
                   </View>
                   <Chevron />
                 </View>
@@ -154,15 +170,9 @@ function Chevron() {
 const s = StyleSheet.create({
   gradient: { position: 'absolute', top: 0, width: '100%', height: 290 },
   brand: {
-    width: 43,
-    height: 43,
-    borderRadius: 22,
-    alignSelf: 'flex-end',
-    backgroundColor: '#532617',
-    borderWidth: 2,
-    borderColor: '#CD7951',
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 40,
+    height: 40,
+    borderRadius: 12,
   },
   notification: {
     width: 43,

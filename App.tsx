@@ -1,3 +1,4 @@
+import { BluetoothProvider } from './src/modules/bluetooth/Bluetooth';
 import { useEffect, useState } from 'react';
 import { Animated, BackHandler, Easing, StatusBar, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -53,6 +54,7 @@ export default function App() {
   }, [detail]);
   return (
     <SafeAreaProvider>
+      <BluetoothProvider>
       <StatusBar
         barStyle={dark ? 'light-content' : 'dark-content'}
         backgroundColor="transparent"
@@ -72,7 +74,7 @@ export default function App() {
         ) : detail ? (
           <FeatureScreen key={detail} id={detail} back={() => open(undefined)} />
         ) : tab === 'home' ? (
-          <Overview level={monitor.level} open={open} browse={() => select('catalog')} />
+          <Overview label={monitor.summary} level={monitor.level} open={open} browse={() => select('catalog')} />
         ) : tab === 'catalog' ? (
           <Catalog open={open} />
         ) : tab === 'alerts' ? (
@@ -83,6 +85,7 @@ export default function App() {
         </Animated.View>
         <GlassTabs current={tab} select={select} reducedMotion={reducedMotion} />
       </View>
+    </BluetoothProvider>
     </SafeAreaProvider>
   );
 }

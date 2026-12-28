@@ -1,94 +1,112 @@
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Page, CircleButton } from '../../ui/Page';
 import { useTheme } from '../../ui/theme';
-import { sensors, reading, names, levels, type Sensor } from '../../../server/src/model';
+import { sensors, names, type Sensor } from '../../../server/src/model';
 import type { useMonitor } from './useMonitor';
-import { subscribe } from './service';
+import { deviceId, units, labels } from './telemetry';
 
 const icons = { temperature: 'thermometer', humidity: 'water', gas: 'cloud' } as const;
-function Gauge({ id, item }: { id: Sensor; item: ReturnType<typeof reading> }) {
-  const { color, ui, palette, signal } = useTheme();
-  const tint = item ? palette[item.level] : color.muted;
+type Monitor = ReturnType<typeof useMonitor>;
+function Gauge({ id, monitor }: { id: Sensor; monitor: Monitor }) {
+  const { ui, color, palette, signal } = useTheme();
+  const { data, gauges } = monitor;
+  const { level, limits, count, ratio, min, max } = gauges[id];
+  const value = data[id];
+  const gas = id === 'gas';
+  const accent = { temperature: color.orange, humidity: color.blue, gas: color.violet }[id];
+  const tint = !data.fresh ? color.muted : level === null ? accent : signal[level];
+  const label = !data.fresh
+    ? 'Chưa có dữ liệu mới'
+    : level !== null
+      ? labels[level]
+      : value === undefined
+        ? 'Thiếu số đo'
+        : count < 10
+          ? 'Đang học · ' + count + '/10'
+          : 'Thiếu trạng thái';
+  const fmt = (n: number) => Number(n.toFixed(2));
   return (
     <View style={ui.card}>
-      <View style={[ui.between, { flexWrap: 'wrap' }]}>
+      <View style={ui.between}>
         <View style={ui.row}>
-          <Ionicons name={icons[id]} color={tint} size={22} />
+          <Ionicons name={icons[id]} color={accent} size={22} />
           <Text style={ui.body}>{names[id]}</Text>
         </View>
-        <Text style={{ color: tint, fontWeight: '600' }}>
-          {item ? levels[item.level] : 'Chưa xác định'}
+        <Text style={ui.muted}>{gas ? 'MQ-6' : 'DHT22'}</Text>
+      </View>
+      <View style={[ui.between, { flexWrap: 'wrap' }]}>
+        <Text style={[s.value, { color: data.fresh ? color.text : color.muted }]}>
+          {value === undefined ? '—' : value + ' ' + units[id]}
+        </Text>
+        <Text style={{ color: level === null ? color.muted : palette[level], fontWeight: '600' }}>
+          {label}
         </Text>
       </View>
-      <View style={ui.between}>
-        <Text style={[s.value, { color: color.text }]}>{item ? item.value + ' ' + item.unit : '—'}</Text>
-        {item && <Text style={ui.muted}>{new Date(item.at).toLocaleTimeString('vi-VN')}</Text>}
-      </View>
       <View
-        style={[s.track, { backgroundColor: color.divider }]}
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel={names[id]}
-        accessibilityValue={
-          item
-            ? {
-                min: item.min,
-                now: item.value,
-                max: item.max,
-                text: item.value + ' ' + item.unit + ', ' + levels[item.level],
-              }
-            : { text: 'Không có dữ liệu' }
-        }
+        accessibilityValue={{ text: (value ?? '—') + ' ' + units[id] + ' · ' + label }}
+        style={[s.track, { backgroundColor: color.divider }]}
       >
-        {item?.bands.map((band, i) => {
-          const start = i === 0 ? item.min : item.bands[i - 1].until;
-          return (
-            <View
-              key={i}
-              style={{
-                flex: (band.until - start) / (item.max - item.min),
-                backgroundColor: signal[band.level],
-              }}
-            />
-          );
-        })}
-        {item && <View style={[s.marker, { left: `${item.ratio * 100}%` as const }]} />}
+        <View
+          style={{
+            width: (ratio * 100 + '%') as `${number}%`,
+            backgroundColor: tint,
+            borderRadius: 6,
+          }}
+        />
       </View>
-      {item ? (
-        <View style={{ gap: 5 }}>
-          {item.bands.map((band, i) => (
-            <View key={i} style={ui.between}>
-              <Text style={{ color: palette[band.level] }}>{levels[band.level]}</Text>
-              <Text style={ui.muted}>
-                {i ? item.bands[i - 1].until : item.min} – {i === item.bands.length - 1 ? '' : '< '}
-                {band.until} {item.unit}
+      <View style={ui.between}>
+        <Text style={ui.muted}>{min}</Text>
+        <Text style={ui.muted}>
+          {max} {units[id]}
+        </Text>
+      </View>
+      {limits && data.fresh && (
+        <>
+          <Text style={ui.muted}>
+            Mức thường gặp · {fmt(limits.center)} {units[id]}
+          </Text>
+          <View style={[ui.row, { flexWrap: 'wrap' }]}>
+            {[limits.warning, limits.critical].map((v, i) => (
+              <Text key={i} style={{ color: palette[i + 1] }}>
+                {gas ? 'Tăng' : 'Lệch'} ≥ {fmt(v)} {units[id]}
               </Text>
-            </View>
-          ))}
-        </View>
-      ) : (
-        <Text style={ui.muted}>Chưa có số đo hợp lệ trong 2 phút qua.</Text>
+            ))}
+          </View>
+        </>
+      )}
+      {gas && (
+        <>
+          <Text style={ui.muted}>
+            Điện áp ADC {data.adcVolts ?? '—'} V · Cảm biến {data.sensorVolts ?? '—'} V
+          </Text>
+          <Text style={{ color: tint }}>
+            {data.fresh ? '' : 'Bản ghi cuối · '}
+            {data.alarm === undefined
+              ? 'Thiếu trạng thái báo động'
+              : data.alarm
+                ? 'MQ-6 báo động'
+                : 'MQ-6 không báo động'}
+          </Text>
+        </>
       )}
     </View>
   );
 }
-export function Alerts({ monitor, back }: { monitor: ReturnType<typeof useMonitor>; back?: () => void }) {
-  const { ui, color } = useTheme();
-  const { raw, now, status, refresh } = monitor;
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
-  async function enable() {
-    setBusy(true);
-    try {
-      setMessage(await subscribe());
-    } catch {
-      setMessage('Không đăng ký được. Kiểm tra kết nối và quyền thông báo.');
-    } finally {
-      setBusy(false);
-    }
-  }
+export function Alerts({
+  monitor,
+  back,
+}: {
+  monitor: ReturnType<typeof useMonitor>;
+  back?: () => void;
+}) {
+  const { ui, color, palette } = useTheme();
+  const { data, status, refresh } = monitor;
+  const { summary } = monitor;
+  const { on, busy, toggle, message } = monitor;
   return (
     <Page
       title="Cảnh báo"
@@ -97,25 +115,51 @@ export function Alerts({ monitor, back }: { monitor: ReturnType<typeof useMonito
       lead={
         <View style={{ gap: 6 }}>
           <Text style={ui.caption}>TRẠNG THÁI CẢM BIẾN</Text>
-          <Text style={[ui.metric, { fontSize: 27 }]}>
-            {monitor.level === null ? 'Chưa xác định' : levels[monitor.level]}
-          </Text>
+          <Text style={[ui.metric, { fontSize: 27 }]}>{summary}</Text>
           <Text style={ui.muted}>{status}</Text>
+          <Text style={ui.muted}>ESP32 · {deviceId}</Text>
+          {data.at && (
+            <Text style={ui.muted}>Lần đo cuối · {new Date(data.at).toLocaleString('vi-VN')}</Text>
+          )}
         </View>
       }
     >
       <View style={{ gap: 14 }}>
-        <Pressable accessibilityRole="button" onPress={enable} disabled={busy} style={ui.primary}>
-          <Ionicons name="notifications" color={color.base} size={19} />
-          <Text style={ui.primaryText}>{busy ? 'Đang đăng ký…' : 'Bật thông báo đẩy'}</Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={toggle}
+          accessibilityState={{ disabled: busy, checked: on }}
+          disabled={busy}
+          style={ui.primary}
+        >
+          <Ionicons
+            name={on ? 'notifications-off' : 'notifications'}
+            color={color.base}
+            size={19}
+          />
+          <Text style={ui.primaryText}>
+            {busy ? 'Đang cập nhật…' : on ? 'Tắt thông báo' : 'Bật thông báo'}
+          </Text>
         </Pressable>
         {!!message && <Text style={ui.muted}>{message}</Text>}
+        <Text style={ui.muted}>
+          {on ? 'Đã bật. ' : ''}Thông báo trên máy khi ứng dụng đang chạy và mức nguy hiểm tăng.
+          ESP32 báo gas sẽ được ưu tiên ngay.
+        </Text>
+        <View style={[ui.row, { flexWrap: 'wrap' }]}>
+          {labels.map((text, i) => (
+            <Text key={i} style={{ color: palette[i] }}>
+              ● {text}
+            </Text>
+          ))}
+        </View>
         {sensors.map((id) => (
-          <Gauge key={id} id={id} item={reading(raw, id, now)} />
+          <Gauge key={id} id={id} monitor={monitor} />
         ))}
         <Text style={ui.muted}>
-          Thang đo do máy chủ cung cấp. Thông báo có thể đến chậm hoặc bị gián đoạn. Ứng dụng không thay
-          thế thiết bị báo khí gas.
+          Phân tích 10–30 mẫu trước trong 30 phút. Màu biểu thị độ lệch so với lịch sử, không xác
+          nhận an toàn. MQ-6 hiển thị ADC thô. Dữ liệu quá 2 phút không phát cảnh báo. Ứng dụng
+          không thay thế thiết bị báo khí gas.
         </Text>
       </View>
     </Page>
@@ -130,16 +174,5 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     marginVertical: 6,
     marginHorizontal: 6,
-  },
-  marker: {
-    position: 'absolute',
-    width: 6,
-    height: 22,
-    top: -6,
-    marginLeft: -3,
-    borderRadius: 4,
-    backgroundColor: 'white',
-    borderColor: 'black',
-    borderWidth: 1,
   },
 });
