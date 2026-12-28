@@ -1,16 +1,8 @@
-import { getApps, initializeApp } from 'firebase/app';
-import { doc, getFirestore, onSnapshot, setDoc } from 'firebase/firestore';
+import { db } from '../../firebase';
+import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
-const config = {
-  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
-  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
-  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
-};
-const db = Object.values(config).every(Boolean)
-  ? getFirestore(getApps().find((a) => a.name === '[DEFAULT]') ?? initializeApp(config))
-  : null;
 export function watchSensors(update: (value: unknown, status: string) => void) {
   if (!db) {
     update(null, 'Chưa cấu hình Firebase');

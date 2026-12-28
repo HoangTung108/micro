@@ -1,5 +1,5 @@
-import { getApps, initializeApp } from 'firebase/app';
-import { type DocumentData, doc, getFirestore, onSnapshot } from 'firebase/firestore';
+import { db, firebaseConfig } from './firebase';
+import { type DocumentData, doc, onSnapshot } from 'firebase/firestore';
 
 export const sections = [
   { key: 'inventory', title: 'Nguyên liệu', icon: 'basket-outline', unit: 'lô' },
@@ -12,12 +12,6 @@ type KitchenRow = { name: string; detail: string; value: string };
 type KitchenData = Record<Section['key'], KitchenRow[]>;
 export type KitchenState = { status: string; data?: KitchenData };
 
-const config = {
-  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
-  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
-  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
-};
-
 function valid(data: DocumentData | undefined): data is KitchenData {
   return sections.every(
     ({ key }) =>
@@ -29,20 +23,19 @@ function valid(data: DocumentData | undefined): data is KitchenData {
 }
 
 export function watchKitchen(update: (state: KitchenState) => void) {
-  const settings = Object.values(config);
+  const settings = Object.values(firebaseConfig);
   if (!settings.some(Boolean)) {
     update({ status: 'Kho trên thiết bị' });
     return;
   }
-  if (!settings.every(Boolean)) {
+  if (!db) {
     update({ status: 'Thiếu cấu hình Firebase' });
     return;
   }
   const failed = () => update({ status: 'Không thể đọc dữ liệu Firestore' });
   try {
-    const app = getApps().find((item) => item.name === '[DEFAULT]') ?? initializeApp(config);
     return onSnapshot(
-      doc(getFirestore(app), 'demo', 'kitchen'),
+      doc(db, 'demo', 'kitchen'),
       (snapshot) => {
         const data = snapshot.data();
         update(

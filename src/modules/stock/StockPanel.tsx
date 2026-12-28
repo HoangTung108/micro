@@ -1,3 +1,4 @@
+import { PortionPlanner } from './PortionPlanner';
 import { Segment } from '../../ui/Segment';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -138,13 +139,14 @@ export function StockPanel({
     <View style={{ gap: 14 }}>
       <View style={[ui.card, styles.summary]}>
         <View>
-          <Text style={ui.caption}>{byPortion ? 'ĐỊNH LƯỢNG ĐANG THEO DÕI' : 'NGUYÊN LIỆU TRONG KHO'}</Text>
+          <Text style={ui.caption}>{byPortion ? 'NGUYÊN LIỆU CÒN TỒN' : 'NGUYÊN LIỆU TRONG KHO'}</Text>
           <Text style={ui.metric}>{ready ? stock.length : '—'}</Text>
         </View>
         <View style={[styles.summaryIcon, { backgroundColor: color.active }]}>
           <Ionicons name={byPortion ? 'scale' : 'basket'} size={30} color={byPortion ? color.violet : color.orange} />
         </View>
       </View>
+      {byPortion && ready && <PortionPlanner />}
       {ready && !stock.length && (
         <View style={[ui.card, styles.emptyCard]}>
           <Ionicons name={byPortion ? 'scale-outline' : 'basket-outline'} size={38} color={color.muted} />
@@ -290,6 +292,7 @@ export function StockPanel({
           </View>
           {field('name', 'Tên nguyên liệu', 'Gạo')}
         </>}
+        {byPortion && direction === 'in' && <Text style={ui.muted}>Khi nhập tổng lượng cả ngày, đặt số phần là 1. Nhập số bát ở mục Chốt ngày.</Text>}
         {byPortion && (
           <>
             <Text style={ui.muted}>Số phần</Text>
