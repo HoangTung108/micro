@@ -127,7 +127,7 @@ export function Alerts({
           <Gauge key={id} id={id} monitor={monitor} />
         ))}
         <Text style={ui.muted}>
-          {remote ? '' : 'Chỉ báo khi ứng dụng đang chạy. '}Không thay thế thiết bị báo khí gas.
+          {remote ? '' : 'Chỉ báo khi ứng dụng đang chạy. '}
         </Text>
       </View>
     </Page>
